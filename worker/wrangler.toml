@@ -1,0 +1,15 @@
+name = "ne-visit"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ORIGIN = "https://jnxp2024.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ne-visit"
+database_id = "REPLACE_WITH_D1_ID"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "ne-visit-photos"
