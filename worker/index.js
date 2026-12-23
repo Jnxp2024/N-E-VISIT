@@ -1,6 +1,9 @@
 // Backend for the store-visit page: visits in D1, photos in R2.
 // Bindings: DB (D1), PHOTOS (R2). Vars: ORIGIN (the site's origin), TOKEN_HASH (SHA-256 of the page's upload key).
 // Optional secret: PASSCODE (also accepted in x-pass).
+// Defaults, so the Worker also runs when these two vars are not set in Cloudflare.
+const ORIGIN = "https://jnxp2024.github.io";
+const TOKEN_HASH = "382b11209903fe4872970d4366e5edcf84aadef3fb97bd5f15d9906b82c7f000";
 const json = (data, status, cors) =>
   new Response(JSON.stringify(data), { status: status || 200, headers: { "content-type": "application/json", ...cors } });
 
@@ -8,16 +11,15 @@ async function allowed(req, env) {
   const p = req.headers.get("x-pass") || "";
   if (!p) return false;
   if (env.PASSCODE && p === env.PASSCODE) return true;
-  if (!env.TOKEN_HASH) return false;
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p));
   const hex = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return hex === env.TOKEN_HASH;
+  return hex === (env.TOKEN_HASH || TOKEN_HASH);
 }
 
 export default {
   async fetch(req, env) {
     const cors = {
-      "access-control-allow-origin": env.ORIGIN || "*",
+      "access-control-allow-origin": env.ORIGIN || ORIGIN,
       "access-control-allow-headers": "content-type,x-pass",
       "access-control-allow-methods": "GET,PUT,POST,DELETE,OPTIONS",
       "access-control-max-age": "86400",
