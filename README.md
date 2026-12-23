@@ -4,19 +4,11 @@ Store-visit page for the Sharjah and Northern Emirates key-account journey plan.
 
 - `index.html` is the whole site. Its content is encrypted and opens with the passcode.
 - Turn on GitHub Pages (Settings, Pages, branch `main`, folder `/root`) to serve it.
-- Without a backend, visits and photos stay on the phone that saved them.
+- Visits and photos are always saved on the phone first, then copied to the backend. The page shows an "Upload visits" bar with what is still waiting.
 
-## Optional backend (so visits show on every device)
+## Backend (the online copy)
 
-`worker/` is a Cloudflare Worker that keeps visits in D1 and photos in R2.
+`wrangler.toml` + `worker/index.js` are a Cloudflare Worker (`n-e-visit`) that keeps visits in D1 (`ne-visit`) and photos in R2 (`ne-visit-photos`).
+Both already exist on the Cloudflare account. Deploy the Worker by importing this repo in Cloudflare (Workers & Pages, Create, Import a repository) or with `npx wrangler deploy`.
 
-```
-cd worker
-npx wrangler d1 create ne-visit            # put the id in wrangler.toml
-npx wrangler d1 execute ne-visit --remote --file schema.sql
-npx wrangler r2 bucket create ne-visit-photos
-npx wrangler secret put PASSCODE           # same passcode as the page
-npx wrangler deploy
-```
-
-Then the Worker URL goes into the page's `API` setting and the page is rebuilt.
+The page sends an upload key that only exists inside the passcode-locked page; the Worker checks it against `TOKEN_HASH`.

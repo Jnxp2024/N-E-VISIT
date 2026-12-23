@@ -1,0 +1,20 @@
+# Backend for the store-visit page: keeps a copy of every visit (D1) and photo (R2).
+# Deploys from this repo with: npx wrangler deploy
+name = "n-e-visit"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+ORIGIN = "https://jnxp2024.github.io"
+# SHA-256 of the upload key that sits inside the passcode-locked page.
+TOKEN_HASH = "382b11209903fe4872970d4366e5edcf84aadef3fb97bd5f15d9906b82c7f000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ne-visit"
+database_id = "dec68f76-7d9b-4b15-938d-895f99b96b27"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "ne-visit-photos"

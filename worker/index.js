@@ -1,7 +1,18 @@
 // Backend for the store-visit page: visits in D1, photos in R2.
-// Bindings: DB (D1), PHOTOS (R2). Secret: PASSCODE. Var: ORIGIN (the site's origin).
+// Bindings: DB (D1), PHOTOS (R2). Vars: ORIGIN (the site's origin), TOKEN_HASH (SHA-256 of the page's upload key).
+// Optional secret: PASSCODE (also accepted in x-pass).
 const json = (data, status, cors) =>
   new Response(JSON.stringify(data), { status: status || 200, headers: { "content-type": "application/json", ...cors } });
+
+async function allowed(req, env) {
+  const p = req.headers.get("x-pass") || "";
+  if (!p) return false;
+  if (env.PASSCODE && p === env.PASSCODE) return true;
+  if (!env.TOKEN_HASH) return false;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p));
+  const hex = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex === env.TOKEN_HASH;
+}
 
 export default {
   async fetch(req, env) {
@@ -12,7 +23,7 @@ export default {
       "access-control-max-age": "86400",
     };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (!env.PASSCODE || req.headers.get("x-pass") !== env.PASSCODE) return json({ error: "unauthorized" }, 401, cors);
+    if (!(await allowed(req, env))) return json({ error: "unauthorized" }, 401, cors);
 
     const url = new URL(req.url);
     const path = url.pathname;
@@ -47,6 +58,15 @@ export default {
         return json({ id }, 200, cors);
       }
       const m = /^\/photos\/([A-Za-z0-9-]{1,64})$/.exec(path);
+      if (m && req.method === "PUT") {
+        // The phone keeps its own photo id, so sending the same photo twice is harmless.
+        const type = req.headers.get("content-type") || "";
+        if (!/^image\/[a-z0-9.+-]{1,40}$/.test(type)) return json({ error: "images only" }, 415, cors);
+        const buf = await req.arrayBuffer();
+        if (buf.byteLength > 8 * 1024 * 1024) return json({ error: "too large" }, 413, cors);
+        await env.PHOTOS.put(m[1], buf, { httpMetadata: { contentType: type } });
+        return json({ id: m[1] }, 200, cors);
+      }
       if (m && req.method === "GET") {
         const obj = await env.PHOTOS.get(m[1]);
         if (!obj) return json({ error: "not found" }, 404, cors);
